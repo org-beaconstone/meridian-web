@@ -858,6 +858,14 @@ strong {
   margin: 9px 0 11px;
   max-width: 240px;
 }
+.apply-panel {
+  max-width: 760px;
+}
+.apply-retention {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
 .page-footer {
   display: flex;
   justify-content: space-between;
@@ -1620,15 +1628,17 @@ strong {
     display: flex;
     justify-content: space-between;
     gap: 5px;
+    overflow-x: auto;
   }
   .nav-item {
-    flex: 1;
+    flex: 1 0 auto;
     justify-content: center;
     padding: 12px 8px;
     border-radius: 7px 7px 0 0;
     font-size: 11px;
     gap: 6px;
     min-height: 43px;
+    white-space: nowrap;
   }
   .nav-item svg {
     width: 16px;

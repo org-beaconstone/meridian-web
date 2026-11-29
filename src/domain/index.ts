@@ -31,3 +31,34 @@ export {
 
 export { STORAGE_KEY, loadState, saveState } from './storage';
 export type { LoadStateResult } from './storage';
+
+export {
+  ACCOUNT_PRODUCTS,
+  CUSTOMER_COPY,
+  MAX_IDENTITY_ATTEMPTS,
+  createApplication,
+  customerRecovery,
+  diagnosticPayload,
+  isIsoDateTime,
+  isTemporaryCode,
+  redactDiagnostic,
+  runIdentityCheck,
+  supportCause,
+} from './account-opening';
+export type {
+  AccountApplication,
+  AccountProduct,
+  DiagnosticCode,
+  DiagnosticEvent,
+  DiagnosticSource,
+  IdentityCheckResult,
+  IdentityScenario,
+  RecoveryPhase,
+} from './account-opening';
+export {
+  ACCOUNT_OPENING_STORAGE_KEY,
+  AccountApplicationSchema,
+  loadAccountApplication,
+  saveAccountApplication,
+} from './account-opening-storage';
+export type { LoadApplicationResult } from './account-opening-storage';
