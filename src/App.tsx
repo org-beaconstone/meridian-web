@@ -25,7 +25,10 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react';
+import { AccountOpening } from './components/AccountOpening';
 import Dialog from './components/Dialog';
+import type { IdentityScenario } from './domain/account-opening';
+import { useAccountOpening } from './hooks/useAccountOpening';
 import {
   getProvider,
   money,
@@ -41,7 +44,7 @@ import {
 } from './domain/model';
 import { useBank } from './hooks/useBank';
 
-type Page = 'Overview' | 'Payments' | 'Budgets' | 'Activity' | 'Connection';
+type Page = 'Overview' | 'Payments' | 'Budgets' | 'Activity' | 'Apply' | 'Connection';
 const categoryColor: Record<Category, string> = {
   Shopping: '#697D6B',
   'Food & drink': '#B98650',
@@ -54,6 +57,7 @@ const nav = [
   { name: 'Payments', icon: ArrowUpRight },
   { name: 'Budgets', icon: PieChart },
   { name: 'Activity', icon: ReceiptText },
+  { name: 'Apply', icon: ShieldCheck },
 ] as const;
 const dateLabel = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -145,8 +149,10 @@ export default function App() {
     reset: apiReset,
     changeSession,
   } = useBank();
+  const { application, warning: applicationWarning, commit } = useAccountOpening();
 
   const [page, setPage] = useState<Page>('Overview');
+  const [identityScenario, setIdentityScenario] = useState<IdentityScenario>('ready');
   const [draft, setDraft] = useState<PaymentDraft>(blankDraft);
   const [step, setStep] = useState<'details' | 'review' | 'done'>('details');
   const [errors, setErrors] = useState<string[]>([]);
@@ -242,6 +248,8 @@ export default function App() {
       setFilter('all');
       setDialog(null);
       setPage('Overview');
+      setIdentityScenario('ready');
+      commit(null);
       setNotice("Demo reset. You're ready for a fresh run.");
     } else {
       setNotice(`Reset failed: ${result.error || 'Unknown error'}`);
@@ -414,7 +422,11 @@ export default function App() {
           <div className="page-heading">
             <div>
               <div className="eyebrow">
-                {page === 'Overview' ? 'FRIDAY, 18 SEPTEMBER 2026' : 'YOUR MONEY. YOUR WAY.'}
+                {page === 'Overview'
+                  ? 'FRIDAY, 18 SEPTEMBER 2026'
+                  : page === 'Apply'
+                    ? 'ONLINE ACCOUNT OPENING'
+                    : 'YOUR MONEY. YOUR WAY.'}
               </div>
               <h1 ref={heading} tabIndex={-1}>
                 {page === 'Overview'
@@ -423,7 +435,9 @@ export default function App() {
                     ? 'A little closer. One payment away.'
                     : page === 'Budgets'
                       ? 'A plan for what matters.'
-                      : 'The story of your spending.'}
+                      : page === 'Apply'
+                        ? 'Open an account online'
+                        : 'The story of your spending.'}
               </h1>
               <p>
                 {page === 'Overview'
@@ -432,10 +446,12 @@ export default function App() {
                     ? 'Pay with confidence. Keep your plans in view.'
                     : page === 'Budgets'
                       ? 'Small intentions today. More possibilities tomorrow.'
-                      : 'Every payment, in one clear picture.'}
+                      : page === 'Apply'
+                        ? 'Run an identity check first. If it times out, your place is saved.'
+                        : 'Every payment, in one clear picture.'}
               </p>
             </div>
-            {page !== 'Payments' && (
+            {page !== 'Payments' && page !== 'Apply' && (
               <Button appearance="primary" onClick={() => startPayment()}>
                 <span className="button-with-icon">
                   <Plus size={17} />
@@ -959,6 +975,14 @@ export default function App() {
               <Transactions transactions={filtered} onSelect={setReceipt} />
             </section>
           )}
+          {page === 'Apply' && (
+            <AccountOpening
+              application={application}
+              scenario={identityScenario}
+              warning={applicationWarning}
+              onCommit={commit}
+            />
+          )}
           <footer className="page-footer">
             <span>
               <img src="./meridian.svg" alt="" />A clearer kind of banking.
@@ -1099,6 +1123,23 @@ export default function App() {
             <option value="declined">Provider declines payment</option>
             <option value="unavailable">Provider unavailable</option>
           </select>
+          <label className="field-label" htmlFor="identity-scenario">
+            Simulated identity check
+          </label>
+          <select
+            id="identity-scenario"
+            value={identityScenario}
+            onChange={(event) => setIdentityScenario(event.target.value as IdentityScenario)}
+          >
+            <option value="ready">Identity check completes</option>
+            <option value="rejected">Identity check declines the application</option>
+            <option value="landing_timeout">Landing page times out</option>
+            <option value="identity_timeout">Identity verification times out</option>
+          </select>
+          <p className="muted">
+            A timeout stays resumable. A decline stands until you start a new application. The check
+            cannot be skipped.
+          </p>
           <p className="muted">
             Fixed rehearsal date: 18 September 2026. No requests are sent to Adyen or Worldpay.
           </p>
@@ -1140,7 +1181,8 @@ export default function App() {
       {dialog === 'reset' && (
         <Dialog title="Start fresh?" onClose={() => setDialog(null)}>
           <p>
-            This resets this browser's demo payments and budgets to the original September snapshot.
+            This resets this browser's demo payments, budgets and any saved account application to
+            the original September snapshot.
           </p>
           <div className="dialog-actions">
             <Button onClick={() => setDialog(null)}>Keep my changes</Button>
