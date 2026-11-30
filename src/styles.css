@@ -151,6 +151,16 @@ strong {
 .message {
   margin-bottom: 20px;
 }
+.landing-outcome {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-bottom: 20px;
+}
+.landing-actions {
+  display: flex;
+  justify-content: flex-end;
+}
 .notice {
   padding: 12px 16px;
   margin-bottom: 18px;
@@ -1618,11 +1628,12 @@ strong {
   }
   .sidebar nav {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 5px;
   }
   .nav-item {
-    flex: 1;
+    flex: 1 1 calc(33.33% - 5px);
     justify-content: center;
     padding: 12px 8px;
     border-radius: 7px 7px 0 0;
@@ -1824,6 +1835,12 @@ strong {
   }
   .provider-wordmark.worldpay {
     font-size: 12px;
+  }
+  .landing-actions {
+    justify-content: stretch;
+  }
+  .landing-actions > button {
+    width: 100%;
   }
   .form-footer {
     flex-wrap: wrap;

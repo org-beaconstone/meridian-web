@@ -24,6 +24,7 @@ For the hosted rehearsal, open https://meridian-money.kaizen.shared.atlassian-3p
 
 - Bank payment routes to the simulated Worldpay adapter. These assignments are demo-specific, not provider-capability claims.
 - Demo controls can choose Provider declines payment or Provider unavailable. Review and confirm a payment: an error appears, with no debit. Switch back to Successful payment and retry.
+- Demo controls can set the account-opening landing page to load, time out, or be unavailable. Open Apply. A timeout or unavailable request shows a temporary pause and Try again. It does not show Application declined. Application declined is a separate control and has no Try again.
 - Try `0` or `1.999` for amount validation. Values above £10,000 are rejected.
 - A reset has a second confirmation; cancellation preserves changes.
 - Escape closes receipts and returns focus to the trigger.

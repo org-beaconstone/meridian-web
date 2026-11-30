@@ -14,4 +14,6 @@ Fictional GBP simulation, with no network or real credentials.
 
 `loadState()` always returns `{ state, warning }`; corrupt data resets to fresh fixtures with a warning. `saveState(state)` returns false for invalid data, denied storage or quota exhaustion. Schemas require safe integer amounts, valid calendar dates, known recipients, matching provider/method pairs, unique transaction IDs and exactly five positive budgets. Unexpected fields are rejected.
 
+`presentLandingRequest(result)` chooses customer copy for the account-opening landing page. `timeout` and `unavailable` return the temporary-error message. `rejected` returns the declined-application message, and the temporary path never selects that object. Exact wording is still a delivery draft.
+
 Unit tests live next to the code, including boundary regressions in `edge-cases.test.ts`. Run `npm test` for the current test count.
