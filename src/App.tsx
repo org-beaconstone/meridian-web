@@ -26,6 +26,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import Dialog from './components/Dialog';
+import LandingRequestOutcome from './components/LandingRequestOutcome';
 import {
   getProvider,
   money,
@@ -39,6 +40,11 @@ import {
   type Scenario,
   type Transaction,
 } from './domain/model';
+import {
+  isLandingRequestResult,
+  landingCustomerMessage,
+  type LandingRequestResult,
+} from './domain/landing-request';
 import { useBank } from './hooks/useBank';
 
 type Page = 'Overview' | 'Payments' | 'Budgets' | 'Activity' | 'Connection';
@@ -162,6 +168,8 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
+  const [landingResult, setLandingResult] = useState<LandingRequestResult>('ready');
+  const [landingAttempt, setLandingAttempt] = useState(0);
   const [sessionInput, setSessionInput] = useState(sessionId);
   const paymentId = useRef(crypto.randomUUID());
   const confirming = useRef(false);
@@ -186,6 +194,7 @@ export default function App() {
   const transactions = [...state.transactions]
     .reverse()
     .sort((a, b) => b.date.localeCompare(a.date));
+  const landingMessage = page === 'Overview' ? landingCustomerMessage(landingResult) : null;
   const filtered = transactions.filter(
     (transaction) =>
       (filter === 'all' || transaction.category === filter) &&
@@ -242,6 +251,8 @@ export default function App() {
       setFilter('all');
       setDialog(null);
       setPage('Overview');
+      setLandingResult('ready');
+      setLandingAttempt(0);
       setNotice("Demo reset. You're ready for a fresh run.");
     } else {
       setNotice(`Reset failed: ${result.error || 'Unknown error'}`);
@@ -414,28 +425,36 @@ export default function App() {
           <div className="page-heading">
             <div>
               <div className="eyebrow">
-                {page === 'Overview' ? 'FRIDAY, 18 SEPTEMBER 2026' : 'YOUR MONEY. YOUR WAY.'}
+                {landingMessage
+                  ? 'LANDING PAGE'
+                  : page === 'Overview'
+                    ? 'FRIDAY, 18 SEPTEMBER 2026'
+                    : 'YOUR MONEY. YOUR WAY.'}
               </div>
               <h1 ref={heading} tabIndex={-1}>
-                {page === 'Overview'
-                  ? 'Your everyday, balanced.'
-                  : page === 'Payments'
-                    ? 'A little closer. One payment away.'
-                    : page === 'Budgets'
-                      ? 'A plan for what matters.'
-                      : 'The story of your spending.'}
+                {landingMessage
+                  ? landingMessage.title
+                  : page === 'Overview'
+                    ? 'Your everyday, balanced.'
+                    : page === 'Payments'
+                      ? 'A little closer. One payment away.'
+                      : page === 'Budgets'
+                        ? 'A plan for what matters.'
+                        : 'The story of your spending.'}
               </h1>
-              <p>
-                {page === 'Overview'
-                  ? 'Good evening, Alex. Here’s where you stand today.'
-                  : page === 'Payments'
-                    ? 'Pay with confidence. Keep your plans in view.'
-                    : page === 'Budgets'
-                      ? 'Small intentions today. More possibilities tomorrow.'
-                      : 'Every payment, in one clear picture.'}
-              </p>
+              {!landingMessage && (
+                <p>
+                  {page === 'Overview'
+                    ? 'Good evening, Alex. Here’s where you stand today.'
+                    : page === 'Payments'
+                      ? 'Pay with confidence. Keep your plans in view.'
+                      : page === 'Budgets'
+                        ? 'Small intentions today. More possibilities tomorrow.'
+                        : 'Every payment, in one clear picture.'}
+                </p>
+              )}
             </div>
-            {page !== 'Payments' && (
+            {page !== 'Payments' && !landingMessage && (
               <Button appearance="primary" onClick={() => startPayment()}>
                 <span className="button-with-icon">
                   <Plus size={17} />
@@ -445,7 +464,15 @@ export default function App() {
             )}
           </div>
 
-          {page === 'Overview' && (
+          {page === 'Overview' && landingMessage && (
+            <LandingRequestOutcome
+              result={landingResult}
+              attempt={landingAttempt}
+              onRetry={() => setLandingAttempt((attempt) => attempt + 1)}
+            />
+          )}
+
+          {page === 'Overview' && !landingMessage && (
             <>
               <div className="summary-grid">
                 <section className="balance-card" aria-labelledby="balance-title">
@@ -1084,8 +1111,8 @@ export default function App() {
       {dialog === 'controls' && (
         <Dialog title="Rehearsal controls" onClose={() => setDialog(null)}>
           <p>
-            All data is fictional. Choose the next payment outcome without changing the customer
-            flow.
+            All data is fictional. Choose the next payment outcome, or what the landing page request
+            returns.
           </p>
           <label className="field-label" htmlFor="scenario">
             Simulated payment outcome
@@ -1099,6 +1126,29 @@ export default function App() {
             <option value="declined">Provider declines payment</option>
             <option value="unavailable">Provider unavailable</option>
           </select>
+          <label className="field-label" htmlFor="landing-request">
+            Landing page request
+          </label>
+          <select
+            id="landing-request"
+            value={landingResult}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (!isLandingRequestResult(next)) return;
+              setLandingResult(next);
+              setLandingAttempt(0);
+            }}
+          >
+            <option value="ready">Page loads</option>
+            <option value="timeout">Request times out</option>
+            <option value="unavailable">Request unavailable</option>
+            <option value="rejected">Request declined</option>
+          </select>
+          <p className="muted">
+            A timeout or an unavailable response pauses the landing page. It never shows the
+            decline. Wording is a draft pending sign-off, and the customer message does not name a
+            service because that source is still undecided.
+          </p>
           <p className="muted">
             Fixed rehearsal date: 18 September 2026. No requests are sent to Adyen or Worldpay.
           </p>
