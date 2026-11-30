@@ -603,6 +603,21 @@ strong {
   border-radius: 12px;
   padding: 24px;
 }
+.landing-outcome {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.landing-outcome .message {
+  width: 100%;
+  margin-bottom: 0;
+}
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .section-heading {
   display: flex;
   justify-content: space-between;
