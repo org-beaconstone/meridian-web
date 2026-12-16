@@ -15,6 +15,18 @@ export type {
   Provider,
 } from './model';
 
+export type {
+  IdentityDiagnosticSink,
+  IdentityPauseDiagnostic,
+  IdentityVerificationDecision,
+  PausedIdentityDecision,
+  RejectedIdentityDecision,
+  VerifiedIdentityDecision,
+} from './identity';
+
+export type { IdentityProviderResponse, IdentityVerificationPort } from './identity-port';
+export type { IdentitySimulationScenario } from './identity-simulation';
+
 export {
   DEMO_DATE,
   RECIPIENTS,
@@ -31,3 +43,18 @@ export {
 
 export { STORAGE_KEY, loadState, saveState } from './storage';
 export type { LoadStateResult } from './storage';
+
+export {
+  IDENTITY_PAUSE_DIAGNOSTIC_EVENT,
+  IDENTITY_PAUSE_DIAGNOSTIC_KEYS,
+  IdentityVerificationBoundary,
+  createIdentityPauseDiagnostic,
+  isSafeIdentityPauseDiagnostic,
+  mapIdentityProviderResponse,
+  mapIdentityTransportFailure,
+  safeJourneyId,
+} from './identity';
+export {
+  simulateIdentityProviderResponse,
+  SimulatedIdentityVerification,
+} from './identity-simulation';
