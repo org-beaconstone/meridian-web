@@ -12,10 +12,64 @@ export class ApiFailure extends Error {
 export type PaymentReply =
   | { ok: true; state: BankState; transaction: Transaction }
   | { ok: false; error: string; code: string; paymentId?: string };
+
+const REQUEST_TIMEOUT_MS = 15000;
+const READ_TIMEOUT_MESSAGE = 'The request timed out before a response arrived. Try again.';
+const PAYMENT_TIMEOUT_MESSAGE =
+  'The payment request timed out. The outcome may be unknown. Retry the same payment, not a new one.';
+const READ_CONNECTION_MESSAGE = 'API connection lost. Check connectivity and try again.';
+const PAYMENT_CONNECTION_MESSAGE =
+  'API connection lost. The payment outcome may be unknown. Retry the same payment, not a new one.';
+
+function isTimeoutError(error: unknown, depth = 0): boolean {
+  if (!error || typeof error !== 'object' || depth > 4) return false;
+  const record = error as { name?: unknown; message?: unknown; code?: unknown; cause?: unknown };
+  const name = typeof record.name === 'string' ? record.name : '';
+  const message = typeof record.message === 'string' ? record.message : '';
+  const code = record.code;
+  if (
+    name === 'TimeoutError' ||
+    name === 'ConnectTimeoutError' ||
+    name === 'HeadersTimeoutError' ||
+    name === 'BodyTimeoutError'
+  )
+    return true;
+  if (
+    code === 'TIMEOUT_ERR' ||
+    code === 'UND_ERR_CONNECT_TIMEOUT' ||
+    code === 'UND_ERR_HEADERS_TIMEOUT' ||
+    code === 'UND_ERR_BODY_TIMEOUT'
+  )
+    return true;
+  if ((name === 'AbortError' || name === 'DOMException') && /timeout/i.test(message)) return true;
+  return isTimeoutError(record.cause, depth + 1);
+}
+
+function isPaymentPath(path: string): boolean {
+  return path === '/payments' || path.startsWith('/payments/');
+}
+
+function transportFailure(path: string, kind: 'timeout' | 'offline', status: number): ApiFailure {
+  const payment = isPaymentPath(path);
+  if (kind === 'timeout') {
+    return new ApiFailure(
+      payment ? PAYMENT_TIMEOUT_MESSAGE : READ_TIMEOUT_MESSAGE,
+      'TIMEOUT',
+      status,
+    );
+  }
+  return new ApiFailure(
+    payment ? PAYMENT_CONNECTION_MESSAGE : READ_CONNECTION_MESSAGE,
+    'NETWORK_ERROR',
+    status,
+  );
+}
+
 export class ApiClient {
   constructor(
     private baseUrl: string,
     private sessionId: string,
+    private timeoutMs = REQUEST_TIMEOUT_MS,
   ) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
   }
@@ -35,32 +89,44 @@ export class ApiClient {
           ...extra,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(this.timeoutMs),
       });
-    } catch {
-      throw new ApiFailure(
-        'API connection lost. The payment outcome may be unknown. Retry the same payment, not a new one.',
-      );
+    } catch (error) {
+      if (isTimeoutError(error)) throw transportFailure(path, 'timeout', 408);
+      throw transportFailure(path, 'offline', 0);
     }
+    const timedOut = response.status === 408 || response.status === 504;
+    const gatewayDown = response.status === 502 || response.status === 503;
     let value: unknown;
     try {
       value = await response.json();
-    } catch {
+    } catch (error) {
+      if (isTimeoutError(error))
+        throw transportFailure(path, 'timeout', timedOut ? response.status : 408);
+      if (timedOut) throw transportFailure(path, 'timeout', response.status);
+      if (gatewayDown) throw transportFailure(path, 'offline', response.status);
       throw new ApiFailure(
         'Invalid API response. Check connectivity before retrying.',
         'INVALID_RESPONSE',
         response.status,
       );
     }
-    if (!value || typeof value !== 'object')
+    if (!value || typeof value !== 'object') {
+      if (timedOut) throw transportFailure(path, 'timeout', response.status);
       throw new ApiFailure('Invalid API response', 'INVALID_RESPONSE');
+    }
     const result = value as Record<string, unknown>;
-    if (!response.ok)
+    if (!response.ok) {
+      const serverError = typeof result.error === 'string' ? result.error : '';
+      const serverCode = typeof result.code === 'string' ? result.code : '';
+      if (timedOut || serverCode === 'TIMEOUT')
+        throw transportFailure(path, 'timeout', response.status || 408);
       throw new ApiFailure(
-        typeof result.error === 'string' ? result.error : `API returned ${response.status}`,
-        typeof result.code === 'string' ? result.code : 'HTTP_ERROR',
+        serverError || `API returned ${response.status}`,
+        serverCode || 'HTTP_ERROR',
         response.status,
       );
+    }
     return result;
   }
   async getState(): Promise<BankState> {
